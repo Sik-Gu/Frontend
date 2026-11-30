@@ -1,15 +1,13 @@
-import { Client, type StompSubscription } from '@stomp/stompjs';
+import type { Client, StompSubscription } from '@stomp/stompjs';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { tokens } from '../api/client';
-import { chatApi } from '../api/endpoints';
+import { chatApi, postApi } from '../api/endpoints';
 import type { ChatMessage, ChatRoomDetail, ChatRoomStatus, ChatRoomSummary } from '../api/types';
 import ProfileModal from '../components/ProfileModal';
 import { Avatar, Icon, ImageBox, StatusBadge } from '../components/ui';
 import { ago, clock, won } from '../lib/format';
+import { useRealtime } from '../lib/realtime';
 import { useSession, useToast } from '../lib/session';
-
-type Conn = 'connecting' | 'connected' | 'disconnected';
 
 const MOBILE_QUERY = '(max-width: 720px)';
 
@@ -33,8 +31,8 @@ export default function ChatPage() {
   const toast = useToast();
   const [tab, setTab] = useState<ChatRoomStatus>('ONGOING');
   const [rooms, setRooms] = useState<Record<ChatRoomStatus, ChatRoomSummary[]>>({ ONGOING: [], CLOSED: [] });
-  const [client, setClient] = useState<Client | null>(null);
-  const [conn, setConn] = useState<Conn>('connecting');
+  // 실시간 연결은 앱 전체가 하나를 같이 쓴다 (lib/realtime)
+  const { client, conn } = useRealtime();
   const mobile = useIsMobile();
 
   const loadRooms = useCallback(async () => {
@@ -47,22 +45,6 @@ export default function ChatPage() {
   }, [toast]);
 
   useEffect(() => { loadRooms(); }, [loadRooms]);
-
-  // WebSocket(STOMP) 연결은 채팅 화면에 있는 동안 하나만 유지한다
-  useEffect(() => {
-    const c = new Client({
-      // 배포 환경에서는 Vercel이 WebSocket을 프록시하지 못하므로 VITE_WS_URL(예: wss://api.example.com/ws-stomp)로 백엔드에 직접 연결
-      brokerURL: import.meta.env.VITE_WS_URL ?? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws-stomp`,
-      reconnectDelay: 3000,
-      beforeConnect: async () => { c.connectHeaders = { Authorization: `Bearer ${tokens.access ?? ''}` }; },
-      onConnect: () => setConn('connected'),
-      onWebSocketClose: () => setConn('disconnected'),
-      onStompError: (frame) => toast.error(new Error(`채팅 서버 오류: ${frame.headers.message ?? ''}`)),
-    });
-    c.activate();
-    setClient(c);
-    return () => { c.deactivate(); };
-  }, [toast]);
 
   // 주소에 방 번호가 없으면 첫 방을 연다 (폰에서는 카톡처럼 목록부터 보여준다)
   useEffect(() => {
@@ -117,6 +99,51 @@ export default function ChatPage() {
   );
 }
 
+/**
+ * 나눔 장소 합의 칸 (주문 전, 장소가 제안됐을 때만).
+ * 참여자는 채팅 화면에서 바로 동의하고, 의견이 다르면 공구 게시글에서 나가기를 고른다.
+ */
+function PlaceAgreementBar({ room, onChanged }: { room: ChatRoomDetail; onChanged: (r: ChatRoomDetail) => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const place = room.distributionPlace;
+  const beforeOrder = room.post.status === 'RECRUITING' || room.post.status === 'RECRUITED';
+  if (!place || !beforeOrder || room.status === 'CLOSED') return null;
+
+  const agree = async () => {
+    setBusy(true);
+    try {
+      await postApi.agreePlace(room.post.postId);
+      toast.ok('나눔 장소에 동의했어요');
+      onChanged(await chatApi.room(room.chatRoomId));
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="place-bar">
+      <Icon name="pin" size={16} />
+      <div className="grow">
+        <div className="small strong">나눔 장소 제안: {place.name}</div>
+        <div className="small muted">동의 {place.agreedCount} / {place.memberCount}명{place.allAgreed ? ' · 모두 동의했어요' : ''}</div>
+      </div>
+      {room.myRole === 'HOST'
+        ? <Link to={`/posts/${room.post.postId}`} className="btn btn-secondary btn-sm">장소 바꾸기</Link>
+        : place.myAgreed
+          ? <span className="small muted">동의함</span>
+          : (
+            <div className="row" style={{ gap: 6 }}>
+              <Link to={`/posts/${room.post.postId}`} className="btn btn-ghost btn-sm">나가기</Link>
+              <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={agree}>동의</button>
+            </div>
+          )}
+    </div>
+  );
+}
+
 function ChatRoom({ roomId, client, connected, onActivity }: {
   roomId: number; client: Client; connected: boolean; onActivity: () => void;
 }) {
@@ -158,6 +185,8 @@ function ChatRoom({ roomId, client, connected, onActivity }: {
       const m = JSON.parse(frame.body) as ChatMessage;
       setMessages((prev) => (prev.some((x) => x.messageId === m.messageId) ? prev : [...prev, m]));
       markRead();
+      // 안내 메시지(장소 제안·동의·주문 등)가 오면 공구 상태가 바뀐 것이라 위쪽 요약·장소 동의 칸을 새로 받는다
+      if (m.type === 'SYSTEM') chatApi.room(roomId).then(setRoom).catch(() => undefined);
     }));
     subs.push(client.subscribe('/user/queue/errors', (frame) => {
       const body = JSON.parse(frame.body) as { code: string; message: string };
@@ -223,6 +252,7 @@ function ChatRoom({ roomId, client, connected, onActivity }: {
         </div>
         <StatusBadge status={room.post.status} />
       </div>
+      <PlaceAgreementBar room={room} onChanged={setRoom} />
 
       <div className="chat-messages" ref={box} onScroll={(e) => {
         const el = e.currentTarget;

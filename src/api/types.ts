@@ -28,6 +28,8 @@ export interface LoginResponse { accessToken: string; refreshToken: string; user
 export interface TokenResponse { accessToken: string; refreshToken: string; }
 
 export interface LocationResponse { dongName: string; latitude: number; longitude: number; }
+/** 좌표 조회 결과. 도로명 주소·우편번호는 화면 확인용 (저장하지 않음) */
+export interface LocationLookup extends LocationResponse { roadAddress: string | null; postcode: string | null; }
 export interface MeResponse {
   userId: number; nickname: string; email: string; universityName: string | null;
   location: LocationResponse | null; joinedAt: string; rating: number | null; reviewCount: number;
@@ -126,6 +128,9 @@ export interface ChatRoomDetail {
   chatRoomId: number; name: string; status: ChatRoomStatus; participantCount: number;
   participants: { userId: number; nickname: string; role: ParticipationRole }[];
   post: { postId: number; title: string; thumbnailUrl: string | null; status: PostStatus; unitPrice: number; filledUnits: number; totalUnits: number };
+  /** 나눔 장소 합의 현황 (제안 전이면 null). 채팅에서 바로 동의할 때 쓴다 */
+  distributionPlace: DistributionPlaceInfo | null;
+  myRole: ParticipationRole;
 }
 export interface ChatMessage {
   chatRoomId?: number; messageId: number; type: MessageType; senderId: number | null; senderNickname: string | null;

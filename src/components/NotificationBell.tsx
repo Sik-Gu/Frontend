@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { notificationApi } from '../api/endpoints';
 import type { NotificationItem } from '../api/types';
 import { ago } from '../lib/format';
+import { NOTIFICATION_EVENT } from '../lib/realtime';
 import { useToast } from '../lib/session';
 import { Icon } from './ui';
 
-const POLL_MS = 30000;
+// 새 알림은 실시간(lib/realtime)으로 바로 온다. 연결이 끊겼을 때를 대비해 가끔 숫자만 다시 맞춘다
+const POLL_MS = 60000;
 
-/** 헤더 종 아이콘: 안 읽은 알림 수(30초마다 확인) + 눌러서 알림 목록 */
+/** 헤더 종 아이콘: 안 읽은 알림 수(실시간 + 1분마다 확인) + 눌러서 알림 목록 */
 export default function NotificationBell() {
   const navigate = useNavigate();
   const toast = useToast();
@@ -26,8 +28,19 @@ export default function NotificationBell() {
     loadCount();
     const t = setInterval(loadCount, POLL_MS);
     const onFocus = () => loadCount();
+    // 실시간으로 온 새 알림: 숫자를 올리고, 목록을 열어 둔 상태면 맨 위에 넣는다
+    const onNew = (e: Event) => {
+      const item = (e as CustomEvent<NotificationItem>).detail;
+      setUnread((u) => u + 1);
+      setItems((prev) => (prev && !prev.some((x) => x.notificationId === item.notificationId) ? [item, ...prev] : prev));
+    };
     window.addEventListener('focus', onFocus);
-    return () => { clearInterval(t); window.removeEventListener('focus', onFocus); };
+    window.addEventListener(NOTIFICATION_EVENT, onNew);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener(NOTIFICATION_EVENT, onNew);
+    };
   }, [loadCount]);
 
   const loadList = useCallback(async (p: number) => {
