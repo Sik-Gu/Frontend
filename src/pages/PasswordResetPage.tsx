@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authApi } from '../api/endpoints';
+import { PasswordInput } from '../components/ui';
 import { useToast } from '../lib/session';
 
 // 백엔드 AuthPatterns.PASSWORD 와 같은 규칙
@@ -93,11 +94,11 @@ export default function PasswordResetPage() {
         {step === 3 && (
           <form className="stack" onSubmit={(e) => { e.preventDefault(); reset(); }}>
             <div className="field"><label htmlFor="reset-pw">새 비밀번호</label>
-              <input id="reset-pw" className="input" type="password" value={password} autoComplete="new-password"
+              <PasswordInput id="reset-pw" value={password} autoComplete="new-password"
                 onChange={(e) => setPassword(e.target.value)} required />
               <span className={`small ${password && !pwOk ? 'error-text' : 'muted'}`}>영문, 숫자, 특수문자를 포함한 8~20자</span></div>
             <div className="field"><label htmlFor="reset-pw2">새 비밀번호 확인</label>
-              <input id="reset-pw2" className="input" type="password" value={password2} autoComplete="new-password"
+              <PasswordInput id="reset-pw2" value={password2} autoComplete="new-password"
                 onChange={(e) => setPassword2(e.target.value)} required />
               {password2 && !same && <span className="small error-text">비밀번호가 서로 달라요</span>}</div>
             <button className="btn btn-primary btn-block" disabled={busy || !pwOk || !same}>{busy ? '바꾸는 중…' : '비밀번호 바꾸기'}</button>

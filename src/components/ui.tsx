@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { imageApi } from '../api/endpoints';
 import type { ImageType, PostCard, PostStatus } from '../api/types';
@@ -20,7 +20,26 @@ const ICON_PATHS = {
   bell: <><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></>,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   star: <path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8L12 3.5Z" />,
+  eye: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3" /></>,
+  eyeOff: <><path d="M3 3l18 18" /><path d="M10.6 6.1A9.6 9.6 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.4 7.5A16.6 16.6 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4-.9" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>,
 };
+
+/**
+ * 비밀번호 입력칸 + 오른쪽 눈 아이콘으로 입력한 글자 보기/숨기기.
+ * type 을 뺀 나머지 input 속성(id, value, onChange, autoComplete 등)은 그대로 넘긴다.
+ */
+export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="password-input">
+      <input {...props} className={`input ${props.className ?? ''}`.trim()} type={visible ? 'text' : 'password'} />
+      <button type="button" className="password-toggle" onClick={() => setVisible((v) => !v)}
+        disabled={props.disabled} aria-label={visible ? '비밀번호 숨기기' : '비밀번호 보기'} aria-pressed={visible}>
+        <Icon name={visible ? 'eyeOff' : 'eye'} size={18} />
+      </button>
+    </div>
+  );
+}
 
 /** 선 아이콘 (이모지 대신). 글자색을 따라간다 */
 export function Icon({ name, size = 16, filled = false, label }: {
@@ -227,11 +246,15 @@ export function Pagination({ page, hasNext, total, size, onChange }: {
 }) {
   const pages = Math.max(1, Math.ceil(total / size));
   if (pages <= 1) return null;
+  // 페이지가 많아도 번호는 지금 쪽 주변 최대 5개만 (1 2 3 4 5 → 다음 묶음)
+  const WINDOW = 5;
+  const start = Math.max(0, Math.min(page - Math.floor(WINDOW / 2), pages - WINDOW));
+  const numbers = Array.from({ length: Math.min(WINDOW, pages) }, (_, i) => start + i);
   return (
     <div className="row" style={{ justifyContent: 'center', gap: 6 }}>
       <button className="btn btn-ghost" disabled={page === 0} onClick={() => onChange(page - 1)} aria-label="이전 쪽"><Icon name="left" /></button>
-      {Array.from({ length: pages }, (_, i) => (
-        <button key={i} className={`btn btn-ghost${i === page ? ' strong' : ''}`}
+      {numbers.map((i) => (
+        <button key={i} className={`btn btn-ghost${i === page ? ' strong' : ''}`} aria-current={i === page ? 'page' : undefined}
           style={i === page ? { color: 'var(--text-strong)' } : undefined} onClick={() => onChange(i)}>{i + 1}</button>
       ))}
       <button className="btn btn-ghost" disabled={!hasNext} onClick={() => onChange(page + 1)} aria-label="다음 쪽"><Icon name="right" /></button>

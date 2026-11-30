@@ -16,8 +16,8 @@ export class ApiError extends Error {
 }
 
 // 토큰은 localStorage 에 둔다: 새로고침·새 탭·브라우저를 다시 열어도 로그인이 유지된다.
-// Access Token 이 만료되면 아래 reissueOnce 가 Refresh Token 으로 자동 재발급하므로,
-// Refresh Token 이 유효한 동안(로그아웃 전까지)은 다시 로그인할 필요가 없다.
+// Access Token 이 만료되면 아래 reissueOnce 가 Refresh Token 으로 자동 재발급한다.
+// 단, 서버가 재발급해도 로그인 기간을 늘리지 않으므로 로그인한 지 7일(서버 설정)이 지나면 다시 로그인해야 한다.
 // 같은 브라우저의 탭들은 같은 계정을 쓴다 (다른 계정 테스트는 시크릿 창이나 다른 브라우저로).
 function read(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -41,8 +41,17 @@ export const tokens = {
   clear() { write(ACCESS_KEY, null); write(REFRESH_KEY, null); },
 };
 
-/** 로그인이 풀렸을 때(재발급 실패) 앱 전체에 알린다 */
+/** 로그인이 풀렸을 때(재발급 실패·계정 정지) 앱 전체에 알린다. detail.reason 이 있으면 화면에 안내한다 */
 export const LOGOUT_EVENT = 'sikgu:logout';
+
+/** 토큰을 지우고 로그아웃을 알린다. 관리자 정지처럼 서버가 내보낼 때 쓴다 */
+export function forceLogout(reason?: string) {
+  tokens.clear();
+  window.dispatchEvent(new CustomEvent(LOGOUT_EVENT, { detail: { reason } }));
+}
+
+/** 관리자가 정지한 계정 (백엔드 ErrorStatus.SUSPENDED_USER) */
+const SUSPENDED_CODE = 'AUTH4031';
 
 type Body = unknown | FormData | undefined;
 
@@ -102,8 +111,10 @@ export async function api<T>(method: string, path: string, body?: Body): Promise
     return json.result as T;
   }
   if (res.status === 401 && !path.startsWith('/api/auth/login')) {
-    tokens.clear();
-    window.dispatchEvent(new Event(LOGOUT_EVENT));
+    forceLogout();
+  } else if (json?.code === SUSPENDED_CODE && !path.startsWith('/api/auth/login')) {
+    // 관리자가 방금 정지한 계정: 남은 토큰도 서버가 막으므로 바로 내보낸다
+    forceLogout(json.message);
   }
   const errors = json?.result?.errors ?? [];
   const message = errors.length > 0

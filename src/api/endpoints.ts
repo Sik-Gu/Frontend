@@ -30,9 +30,12 @@ export const userApi = {
 };
 
 export const locationApi = {
-  /** 좌표 → 동 이름 (백엔드가 OpenStreetMap Nominatim 으로 조회) */
+  /** 좌표 → 동 이름 + 도로명 주소·우편번호 (백엔드가 OpenStreetMap Nominatim 으로 조회) */
   lookupDong: (latitude: number, longitude: number) =>
-    get<T.LocationResponse>(`/api/locations/dong${qs({ latitude, longitude })}`),
+    get<T.LocationLookup>(`/api/locations/dong${qs({ latitude, longitude })}`),
+  /** 주소(도로명·지번) → 좌표. 우편번호 검색으로 고른 주소로 지도를 옮길 때 */
+  searchAddress: (query: string) =>
+    get<{ latitude: number; longitude: number }>(`/api/locations/search${qs({ query })}`),
 };
 
 export const adminApi = {
@@ -84,12 +87,16 @@ export const imageApi = {
   },
 };
 
+/** 홈 공구 목록 한 페이지 개수 (백엔드 최대 50) */
+export const POSTS_PER_PAGE = 8;
+
 export interface PostSearch {
   keyword?: string; category?: T.Category; radius: 500 | 1000; recruitingOnly: boolean; sort: T.PostSort; page: number;
 }
 
 export const postApi = {
-  search: (s: PostSearch) => get<T.Page<T.PostCard>>(`/api/posts${qs({ ...s, size: 9 })}`),
+  // 한 페이지 8개 (아래 숫자 버튼으로 페이지 이동)
+  search: (s: PostSearch) => get<T.Page<T.PostCard>>(`/api/posts${qs({ ...s, size: POSTS_PER_PAGE })}`),
   detail: (postId: number) => get<T.PostDetail>(`/api/posts/${postId}`),
   create: (body: T.PostCreateRequest) => post<T.PostCreateResponse>('/api/posts', body),
   update: (postId: number, body: T.PostUpdateRequest) => patch<{ postId: number }>(`/api/posts/${postId}`, body),

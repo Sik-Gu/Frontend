@@ -13,7 +13,7 @@ export default function Header() {
   const { pathname } = useLocation();
 
   // 로그인 전 랜딩(/)은 자체 헤더를 쓰므로 공통 헤더를 숨긴다
-  if (!me && pathname === '/') return null;
+  if (!me && (pathname === '/' || pathname === '/intro')) return null; // 랜딩·소개 화면은 자체 헤더를 쓴다
 
   return (
     <header className="header">

@@ -233,7 +233,9 @@ svg.icon { flex-shrink: 0; }
 .sort select { height: 44px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 0 12px; font-size: 14px; background: var(--surface); color: var(--text-strong); }
 
 /* ---------- 공구 카드 ---------- */
-.post-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+/* 공구 목록: 한 페이지 8개 → 넓은 화면 4개씩 2줄, 중간 화면 2개씩 4줄 (폰은 아래 720px 규칙) */
+.post-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 1100px) { .post-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .post-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; display: flex; flex-direction: column; transition: border-color .15s; }
 .post-card:hover { border-color: var(--line-strong); }
 .post-card-media { position: relative; height: 168px; }
@@ -283,6 +285,28 @@ svg.icon { flex-shrink: 0; }
 .msg-other { max-width: 70%; display: flex; gap: 8px; align-items: flex-start; }
 .msg-other > .stack { min-width: 0; }
 .msg-mine > .small, .msg-other .row > .small { flex-shrink: 0; }
+/* 동네 설정 지도 (components/LocationPicker): 지도를 움직이면 가운데 고정 핀이 내 위치 */
+.loc-map-wrap { position: relative; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--line); }
+.loc-map { height: 300px; width: 100%; z-index: 0; }
+.loc-pin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -100%); color: var(--accent);
+  pointer-events: none; z-index: 500; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .3)); }
+.loc-pin .icon { fill: var(--accent); stroke: #fff; }
+.loc-result { min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  padding: 8px 12px; background: var(--surface-muted); border-radius: var(--radius-sm); }
+.postcode-box { width: 100%; height: 460px; max-height: 70vh; }
+@media (max-width: 720px) { .loc-map { height: 260px; } }
+
+/* 비밀번호 보기 버튼 (components/ui PasswordInput) */
+.password-input { position: relative; }
+.password-input .input { width: 100%; padding-right: 44px; }
+.password-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; color: var(--text-muted); cursor: pointer; }
+.password-toggle:hover:not(:disabled) { color: var(--text-strong); background: var(--surface-muted); }
+.password-toggle:disabled { cursor: default; opacity: .5; }
+
+/* 채팅방 위 나눔 장소 동의 칸 */
+.place-bar { display: flex; align-items: center; gap: 10px; padding: 10px 24px; background: var(--surface-muted); border-bottom: 1px solid var(--line); }
+@media (max-width: 720px) { .place-bar { padding: 10px 16px; } }
 .msg-system { align-self: center; background: var(--surface-muted); color: var(--text-sub); font-size: 12px; padding: 5px 12px; border-radius: var(--radius-pill); text-align: center; max-width: 80%; }
 .unread { background: var(--accent); color: #fff; border-radius: var(--radius-pill); font-size: 11px; padding: 1px 7px; font-weight: 700; }
 .conn-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
@@ -486,6 +510,24 @@ svg.icon { flex-shrink: 0; }
 .landing-start { align-self: flex-start; background: var(--accent); color: #fff; font-weight: 700; font-size: 16px;
   padding: 16px 44px; border-radius: var(--radius-pill); transition: background .15s; }
 .landing-start:hover { background: var(--accent-hover); }
+/* 00-A 서비스 소개 (랜딩 → 소개 3장 → 로그인) */
+.intro .landing-mark { opacity: .35; }
+.intro-hero { gap: 18px; }
+.intro-step { color: var(--accent); font-weight: 700; font-size: 14px; }
+.intro-title { margin: 0; font-size: 48px; font-weight: 900; line-height: 1.2; letter-spacing: -1.5px; }
+.intro-body { margin: 0; font-size: 17px; line-height: 1.7; color: var(--text-sub); }
+.intro-example { align-self: flex-start; background: var(--surface-muted); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 14px; font-weight: 500; }
+.intro-dots { display: flex; gap: 8px; }
+.intro-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: var(--line-strong); cursor: pointer; transition: width .2s, background .2s; }
+.intro-dot.on { width: 24px; background: var(--accent); }
+.intro-actions { gap: 10px; }
+.intro-actions .landing-start { border: 0; cursor: pointer; }
+@media (max-width: 720px) {
+  .intro-title { font-size: 30px; letter-spacing: -1px; }
+  .intro-body { font-size: 15px; }
+  .intro-actions { width: 100%; }
+  .intro-actions .landing-start { flex: 1; }
+}
 @keyframes landing-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .landing-mark { animation: none; } }
 @media (max-width: 720px) {

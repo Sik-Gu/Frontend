@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authApi } from '../api/endpoints';
 import LocationPicker from '../components/LocationPicker';
+import { PasswordInput } from '../components/ui';
 import { useSession, useToast } from '../lib/session';
 
 // 백엔드 AuthPatterns.PASSWORD 와 같은 규칙
@@ -57,7 +58,7 @@ function LoginCard() {
         <input id="login-email" className="input" type="email" placeholder="example@univ.ac.kr" value={email}
           onChange={(e) => setEmail(e.target.value)} autoComplete="username" required /></div>
       <div className="field"><label htmlFor="login-pw">비밀번호</label>
-        <input id="login-pw" className="input" type="password" placeholder="••••••••" value={password}
+        <PasswordInput id="login-pw" placeholder="••••••••" value={password}
           onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required /></div>
       <button className="btn btn-primary btn-block" disabled={busy}>{busy ? '로그인 중…' : '로그인'}</button>
       <div className="small muted" style={{ textAlign: 'center' }}>
@@ -173,10 +174,10 @@ function SignupCard() {
 
           <div className="row split" style={{ gap: 12, alignItems: 'flex-start' }}>
             <div className="field grow"><label htmlFor="su-pw">비밀번호</label>
-              <input id="su-pw" className="input" type="password" placeholder="영문·숫자·특수문자 8~20자" value={password}
+              <PasswordInput id="su-pw" placeholder="영문·숫자·특수문자 8~20자" value={password}
                 disabled={step !== 2} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" /></div>
             <div className="field grow"><label htmlFor="su-pw2">비밀번호 확인</label>
-              <input id="su-pw2" className="input" type="password" placeholder="한 번 더 입력" value={password2}
+              <PasswordInput id="su-pw2" placeholder="한 번 더 입력" value={password2}
                 disabled={step !== 2} onChange={(e) => setPassword2(e.target.value)} autoComplete="new-password" /></div>
           </div>
           {pwError && <p className="error-text" style={{ margin: '-8px 0 0' }}>{pwError}</p>}

@@ -56,6 +56,7 @@ const SessionContext = createContext<Session | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<MeResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const toast = useToast();
 
   const refresh = useCallback(async () => {
     if (!tokens.access) { setMe(null); return null; }
@@ -71,7 +72,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     refresh().finally(() => setLoading(false));
-    const onLogout = () => setMe(null);
+    const onLogout = (e: Event) => {
+      setMe(null);
+      const reason = (e as CustomEvent<{ reason?: string } | undefined>).detail?.reason;
+      if (reason) toast.error(new Error(reason)); // 예: 관리자 정지 → "이용이 정지된 계정입니다."
+    };
     // 다른 탭에서 로그인·로그아웃하면 이 탭의 내 정보도 맞춘다
     const onStorage = (e: StorageEvent) => {
       if (e.key === null || TOKEN_KEYS.includes(e.key)) refresh();
@@ -82,7 +87,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       window.removeEventListener(LOGOUT_EVENT, onLogout);
       window.removeEventListener('storage', onStorage);
     };
-  }, [refresh]);
+  }, [refresh, toast]);
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await authApi.login(email, password);
